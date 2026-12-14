@@ -1,0 +1,2075 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Les Chroniques des Tuileries — Jeu Historique Interactif</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --parchment: #F8F5EE;
+            --parchment-dark: #EFE8D8;
+            --royal-blue: #16264C;
+            --royal-blue-light: #243B73;
+            --antique-gold: #C5A059;
+            --antique-gold-light: #DFC07F;
+            --antique-gold-dark: #9A7736;
+            --crimson: #8B2635;
+            --ink: #231F20;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--parchment);
+            color: var(--ink);
+            background-image: 
+                radial-gradient(circle at 15% 20%, rgba(197, 160, 89, 0.08) 0%, transparent 45%),
+                radial-gradient(circle at 85% 80%, rgba(22, 38, 76, 0.07) 0%, transparent 45%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, .font-title {
+            font-family: 'Cinzel', serif;
+        }
+
+        .font-serif-narrative {
+            font-family: 'Cormorant Garamond', serif;
+        }
+
+        /* Cadres et ornements royaux */
+        .royal-card {
+            background: #FFFFFF;
+            border: 1px solid rgba(197, 160, 89, 0.45);
+            box-shadow: 0 12px 32px -8px rgba(22, 38, 76, 0.12), 0 0 0 4px rgba(248, 245, 238, 0.8), 0 0 0 5px rgba(197, 160, 89, 0.25);
+            border-radius: 1rem;
+        }
+
+        .gold-divider {
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--antique-gold), transparent);
+        }
+
+        .btn-royal {
+            background: linear-gradient(135deg, var(--royal-blue) 0%, var(--royal-blue-light) 100%);
+            color: #FFFDF9;
+            border: 1px solid var(--antique-gold);
+            box-shadow: 0 4px 14px rgba(22, 38, 76, 0.25);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .btn-royal:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(22, 38, 76, 0.35), 0 0 0 2px rgba(197, 160, 89, 0.4);
+            background: linear-gradient(135deg, #1E3263 0%, #2C478A 100%);
+        }
+
+        .btn-royal:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .btn-gold {
+            background: linear-gradient(135deg, var(--antique-gold) 0%, var(--antique-gold-dark) 100%);
+            color: #FFFFFF;
+            box-shadow: 0 4px 14px rgba(154, 119, 54, 0.3);
+            transition: all 0.25s ease;
+        }
+
+        .btn-gold:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(154, 119, 54, 0.4);
+            filter: brightness(1.06);
+        }
+
+        /* Animations douces */
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(14px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-enter {
+            animation: fadeSlideUp 0.45s ease-out forwards;
+        }
+
+        /* Cartes interactives des mini-jeux */
+        .choice-card {
+            background: #FFFFFF;
+            border: 2px solid #E2D9C5;
+            transition: all 0.2s ease;
+        }
+
+        .choice-card:hover:not(.disabled) {
+            border-color: var(--antique-gold);
+            background: #FFFDF8;
+            transform: translateY(-2px);
+        }
+
+        .choice-card.selected {
+            border-color: var(--royal-blue);
+            background: #EFF4FF;
+            box-shadow: 0 0 0 3px rgba(22, 38, 76, 0.12);
+        }
+
+        .choice-card.correct {
+            border-color: #1E6B43 !important;
+            background: #ECFDF5 !important;
+        }
+
+        /* Cartes à retourner en 3D (Chapitre 3 - Memory & Déduction Révolutionnaire) */
+        .flip-card {
+            perspective: 1000px;
+            min-height: 155px;
+        }
+
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            min-height: 155px;
+            transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-style: preserve-3d;
+        }
+
+        .flip-card.flipped .flip-card-inner,
+        .flip-card.matched .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 0.85rem;
+            overflow: hidden;
+        }
+
+        .flip-card-front {
+            background: linear-gradient(145deg, #16264C 0%, #23396E 65%, #16264C 100%);
+            border: 2px solid var(--antique-gold);
+            color: #F8F5EE;
+            box-shadow: 0 6px 16px rgba(22, 38, 76, 0.18);
+            transition: all 0.25s ease;
+        }
+
+        .flip-card-front:hover {
+            border-color: #F3D999;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 22px rgba(197, 160, 89, 0.35);
+        }
+
+        .flip-card.hint-glow .flip-card-front {
+            border-color: #FACC15 !important;
+            box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.55), 0 0 24px rgba(250, 204, 21, 0.85) !important;
+            animation: hintPulse 0.7s ease-in-out infinite alternate;
+        }
+
+        @keyframes hintPulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.04); }
+        }
+
+        .flip-card-back {
+            background: linear-gradient(180deg, #FFFDF8 0%, #F6EFE0 100%);
+            border: 2px solid #C5A059;
+            color: var(--ink);
+            transform: rotateY(180deg);
+            box-shadow: 0 8px 20px rgba(22, 38, 76, 0.14);
+        }
+
+        .flip-card-back.type-date {
+            border-color: #16264C;
+            background: linear-gradient(180deg, #F4F7FE 0%, #E7EEF9 100%);
+        }
+
+        .flip-card-back.type-clue {
+            border-color: #8B2635;
+            background: linear-gradient(180deg, #FFFDF8 0%, #FDF2F2 100%);
+        }
+
+        .flip-card.matched .flip-card-back {
+            border-color: #1E6B43 !important;
+            background: linear-gradient(180deg, #ECFDF5 0%, #D1FAE5 100%) !important;
+            box-shadow: 0 0 0 2px rgba(30, 107, 67, 0.25);
+        }
+
+        @keyframes shakeCard {
+            0%, 100% { transform: rotateY(180deg) translateX(0); }
+            25% { transform: rotateY(180deg) translateX(-6px); }
+            50% { transform: rotateY(180deg) translateX(6px); }
+            75% { transform: rotateY(180deg) translateX(-4px); }
+        }
+
+        .flip-card.wrong-shake .flip-card-inner {
+            animation: shakeCard 0.4s ease-in-out;
+        }
+
+        /* Zone de grattage de l'Armoire de fer */
+        .scratch-wrapper {
+            position: relative;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        .scratch-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+            border-radius: 0.75rem;
+            z-index: 10;
+            transition: opacity 0.6s ease;
+        }
+
+        .scratch-canvas.revealed {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* Scrollbar élégante */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--parchment);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--antique-gold);
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen selection:bg-amber-200 selection:text-slate-900">
+
+    <!-- En-tête & Barre de progression historique -->
+    <header id="game-header" class="sticky top-0 z-30 bg-[#16264C]/95 backdrop-blur-md text-white border-b border-[#C5A059]/50 shadow-lg hidden">
+        <div class="max-w-5xl mx-auto px-4 py-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <div class="flex items-center gap-2.5">
+                    <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#C5A059]/20 border border-[#C5A059] text-[#DFC07F]">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.8 8.5L22 9.3L16.5 14L18.2 21L12 17.3L5.8 21L7.5 14L2 9.3L9.2 8.5L12 2Z"/></svg>
+                    </span>
+                    <span class="font-title font-bold text-sm sm:text-base tracking-wider text-[#F8F5EE]">Les Chroniques des Tuileries</span>
+                </div>
+
+                <div class="flex items-center gap-3 sm:gap-5">
+                    <!-- Bouton Cabinet des Curiosités (Médaillons) -->
+                    <button onclick="openCabinetModal()" class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#243B73] hover:bg-[#2E4A8F] border border-[#C5A059]/60 text-xs sm:text-sm font-medium transition cursor-pointer">
+                        <span>🏛️ Cabinet</span>
+                        <span id="header-medals-count" class="bg-[#C5A059] text-[#16264C] font-bold px-1.5 py-0.2 rounded-full text-xs">0/5</span>
+                    </button>
+
+                    <!-- Score de Savoir Historique -->
+                    <div class="flex items-center gap-1.5 bg-[#0F1B38] px-3 py-1 rounded-full border border-[#C5A059]/40">
+                        <span class="text-[#DFC07F] text-xs uppercase tracking-wider font-semibold hidden sm:inline">Savoir :</span>
+                        <span id="header-score" class="font-title font-bold text-[#DFC07F] text-sm sm:text-base">0</span>
+                        <span class="text-xs text-slate-300">pts</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Frise Chronologique Interactive (1564 -> 1871) -->
+            <div class="relative pt-1 pb-1">
+                <div class="flex items-center justify-between text-[11px] sm:text-xs font-medium text-slate-300 mb-1.5 px-1">
+                    <span id="timeline-label-0" class="transition-colors">1564</span>
+                    <span id="timeline-label-1" class="transition-colors">XVIIe s.</span>
+                    <span id="timeline-label-2" class="transition-colors">1789-92</span>
+                    <span id="timeline-label-3" class="transition-colors">XIXe s.</span>
+                    <span id="timeline-label-4" class="transition-colors">1871</span>
+                </div>
+                <div class="w-full h-2 bg-[#0D1730] rounded-full overflow-hidden border border-[#C5A059]/30 relative">
+                    <div id="timeline-progress" class="h-full bg-gradient-to-r from-[#C5A059] via-[#E6C786] to-[#C5A059] transition-all duration-700 ease-out" style="width: 10%;"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteneur Principal -->
+    <main id="app-container" class="flex-grow flex items-center justify-center p-4 sm:p-6 md:p-8">
+        <!-- Le contenu dynamique est injecté ici -->
+    </main>
+
+    <!-- Boîte de message / Notification élégante (Remplace alert) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+    <!-- Modale Cabinet des Artefacts & Fiche Anecdote -->
+    <div id="cabinet-modal" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="royal-card max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden animate-enter">
+            <div class="bg-[#16264C] text-white px-6 py-4 flex items-center justify-between border-b border-[#C5A059]">
+                <div>
+                    <h3 class="font-title text-lg sm:text-xl font-bold text-[#DFC07F]">Cabinet des Artefacts Historiques</h3>
+                    <p class="text-xs text-slate-300">Cliquez sur un médaillon débloqué pour lire son anecdote historique</p>
+                </div>
+                <button onclick="closeCabinetModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition cursor-pointer" aria-label="Fermer">✕</button>
+            </div>
+            <div id="cabinet-content" class="p-6 overflow-y-auto space-y-5 bg-[#FCFBF7]">
+                <!-- Contenu généré dynamiquement -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           DONNÉES HISTORIQUES & ILLUSTRATIONS SVG DES 5 CHAPITRES
+           ========================================================================== */
+
+        const SVG_ARTWORKS = {
+            // Illustration d'accueil : Façade majestueuse des Tuileries
+            palaceHero: `
+                <svg viewBox="0 0 640 220" class="w-full h-auto rounded-xl border border-[#C5A059]/40 bg-gradient-to-b from-[#1A2E5C] via-[#2D4A8A] to-[#E6D7B9] shadow-inner">
+                    <!-- Ciel étoilé subtil & lune/soleil -->
+                    <circle cx="520" cy="48" r="22" fill="#F6E3BA" opacity="0.85"/>
+                    <path d="M0 175 Q 320 165 640 175 L 640 220 L 0 220 Z" fill="#2E4A36"/>
+                    <rect x="0" y="172" width="640" height="48" fill="#3B5E43"/>
+                    <!-- Bassin du jardin -->
+                    <ellipse cx="320" cy="196" rx="135" ry="14" fill="#4A779D" stroke="#D9C7A3" stroke-width="2"/>
+                    <path d="M320 196 L320 176 M314 182 Q320 172 326 182" stroke="#E0F2FE" stroke-width="1.5" fill="none"/>
+                    
+                    <!-- Aile Gauche (Pavillon de Marsan) -->
+                    <rect x="65" y="102" width="55" height="70" fill="#EFE4CE" stroke="#8C734B" stroke-width="1.2"/>
+                    <polygon points="62,102 92,74 123,102" fill="#2B3A55" stroke="#C5A059" stroke-width="1"/>
+                    <!-- Galerie Gauche -->
+                    <rect x="120" y="118" width="135" height="54" fill="#F5ECD9" stroke="#8C734B" stroke-width="1"/>
+                    <polygon points="120,118 128,98 255,98 255,118" fill="#36486B"/>
+                    
+                    <!-- Pavillon Central (Pavillon de l'Horloge) -->
+                    <rect x="255" y="88" width="130" height="84" fill="#F8F1E3" stroke="#8C734B" stroke-width="1.5"/>
+                    <!-- Dôme quadrangulaire impérial -->
+                    <path d="M262 88 C 265 48, 375 48, 378 88 Z" fill="#243452" stroke="#C5A059" stroke-width="1.5"/>
+                    <rect x="295" y="42" width="50" height="12" rx="2" fill="#C5A059"/>
+                    <line x1="320" y1="24" x2="320" y2="42" stroke="#C5A059" stroke-width="2.5"/>
+                    <!-- Horloge centrale -->
+                    <circle cx="320" cy="112" r="14" fill="#FFFFFF" stroke="#C5A059" stroke-width="2.5"/>
+                    <path d="M320 112 L320 103 M320 112 L327 112" stroke="#16264C" stroke-width="2" stroke-linecap="round"/>
+                    <!-- Arcades centrales -->
+                    <path d="M280 172 V146 A12 12 0 0 1 304 146 V172 M308 172 V146 A12 12 0 0 1 332 146 V172 M336 172 V146 A12 12 0 0 1 360 146 V172" fill="#1E293B"/>
+
+                    <!-- Galerie Droite -->
+                    <rect x="385" y="118" width="135" height="54" fill="#F5ECD9" stroke="#8C734B" stroke-width="1"/>
+                    <polygon points="385,118 385,98 512,98 520,118" fill="#36486B"/>
+                    <!-- Aile Droite (Pavillon de Flore) -->
+                    <rect x="520" y="102" width="55" height="70" fill="#EFE4CE" stroke="#8C734B" stroke-width="1.2"/>
+                    <polygon points="517,102 548,74 578,102" fill="#2B3A55" stroke="#C5A059" stroke-width="1"/>
+
+                    <!-- Fenêtres répétitives -->
+                    <g fill="#334155" opacity="0.75">
+                        <rect x="135" y="130" width="10" height="18" rx="1"/><rect x="160" y="130" width="10" height="18" rx="1"/>
+                        <rect x="185" y="130" width="10" height="18" rx="1"/><rect x="210" y="130" width="10" height="18" rx="1"/>
+                        <rect x="235" y="130" width="10" height="18" rx="1"/>
+                        <rect x="395" y="130" width="10" height="18" rx="1"/><rect x="420" y="130" width="10" height="18" rx="1"/>
+                        <rect x="445" y="130" width="10" height="18" rx="1"/><rect x="470" y="130" width="10" height="18" rx="1"/>
+                        <rect x="495" y="130" width="10" height="18" rx="1"/>
+                    </g>
+                </svg>
+            `,
+
+            // Chapitre 1 : 1564 - Tuileries Renaissance & Philibert Delorme
+            chap1: `
+                <svg viewBox="0 0 600 185" class="w-full h-auto rounded-lg border border-[#C5A059]/40 bg-gradient-to-b from-[#DCE8F2] to-[#F4EAD5]">
+                    <!-- Sol & fabrique de tuiles -->
+                    <rect x="0" y="145" width="600" height="40" fill="#C9B28B"/>
+                    <!-- Four à tuiles à gauche -->
+                    <path d="M40 145 L55 105 L95 105 L110 145 Z" fill="#A64B38" stroke="#6E2E20" stroke-width="1.5"/>
+                    <path d="M65 145 V125 A10 10 0 0 1 85 125 V145 Z" fill="#2A1815"/>
+                    <path d="M72 98 Q68 85 78 78 Q86 70 76 60" stroke="#94A3B8" stroke-width="2.5" fill="none" opacity="0.7"/>
+                    <!-- Pile de tuiles rouges -->
+                    <g fill="#C85A32" stroke="#7C3219" stroke-width="0.8">
+                        <rect x="122" y="132" width="26" height="6" rx="2"/>
+                        <rect x="124" y="126" width="26" height="6" rx="2"/>
+                        <rect x="120" y="138" width="26" height="6" rx="2"/>
+                    </g>
+                    <!-- Le pavillon Renaissance de Philibert Delorme -->
+                    <rect x="230" y="75" width="180" height="70" fill="#FBF6EC" stroke="#8C734B" stroke-width="1.5"/>
+                    <!-- Escalier hélicoïdal central -->
+                    <rect x="295" y="60" width="50" height="85" fill="#F4E9D4" stroke="#8C734B" stroke-width="1.5"/>
+                    <path d="M292 60 Q320 26 348 60 Z" fill="#3B4D6B" stroke="#C5A059" stroke-width="1.5"/>
+                    <!-- Colonnes baguées à la française -->
+                    <line x1="255" y1="80" x2="255" y2="145" stroke="#B5945B" stroke-width="4" stroke-dasharray="6,3"/>
+                    <line x1="385" y1="80" x2="385" y2="145" stroke="#B5945B" stroke-width="4" stroke-dasharray="6,3"/>
+                    <!-- Parchemin d'architecte à droite -->
+                    <rect x="455" y="88" width="105" height="52" rx="4" fill="#FFFDF7" stroke="#9A7736" stroke-width="1.5"/>
+                    <line x1="468" y1="102" x2="545" y2="102" stroke="#C5A059" stroke-width="1.5"/>
+                    <line x1="468" y1="114" x2="530" y2="114" stroke="#CBD5E1" stroke-width="1.5"/>
+                    <line x1="468" y1="126" x2="540" y2="126" stroke="#CBD5E1" stroke-width="1.5"/>
+                </svg>
+            `,
+
+            // Chapitre 2 : XVIIe - Le Nôtre, Grande Galerie & Louis XIV
+            chap2: `
+                <svg viewBox="0 0 600 185" class="w-full h-auto rounded-lg border border-[#C5A059]/40 bg-gradient-to-b from-[#CBE0F5] to-[#E6EFE6]">
+                    <!-- Perspective des Jardins à la française d'André Le Nôtre -->
+                    <polygon points="0,185 240,105 360,105 600,185" fill="#E8DCC4"/>
+                    <!-- Pelouses symétriques -->
+                    <polygon points="30,180 235,112 275,112 185,180" fill="#4A7C59" stroke="#C5A059" stroke-width="1"/>
+                    <polygon points="570,180 365,112 325,112 415,180" fill="#4A7C59" stroke="#C5A059" stroke-width="1"/>
+                    <!-- Grand Bassin Octogonal -->
+                    <ellipse cx="300" cy="148" rx="58" ry="18" fill="#3B82F6" opacity="0.75" stroke="#D4C29A" stroke-width="2.5"/>
+                    <!-- Soleil Royal à l'horizon -->
+                    <circle cx="300" cy="52" r="20" fill="#F59E0B" opacity="0.9"/>
+                    <g stroke="#F59E0B" stroke-width="1.5" opacity="0.6">
+                        <line x1="300" y1="22" x2="300" y2="10"/><line x1="330" y1="52" x2="345" y2="52"/>
+                        <line x1="270" y1="52" x2="255" y2="52"/><line x1="322" y1="30" x2="332" y2="20"/>
+                        <line x1="278" y1="30" x2="268" y2="20"/>
+                    </g>
+                    <!-- Silhouette du Palais au fond relié au Louvre -->
+                    <rect x="170" y="78" width="260" height="28" fill="#F7EFE0" stroke="#8C734B" stroke-width="1.2"/>
+                    <polygon points="275,78 300,56 325,78" fill="#243B73"/>
+                </svg>
+            `,
+
+            // Chapitre 3 : 1789-1792 - Révolution Française
+            chap3: `
+                <svg viewBox="0 0 600 185" class="w-full h-auto rounded-lg border border-[#C5A059]/40 bg-gradient-to-b from-[#2B354F] via-[#536280] to-[#D9CFC1]">
+                    <!-- Drapeau / Cocarde tricolore monumentale -->
+                    <circle cx="145" cy="92" r="46" fill="#EF4444" stroke="#FFF" stroke-width="2"/>
+                    <circle cx="145" cy="92" r="31" fill="#FFFFFF"/>
+                    <circle cx="145" cy="92" r="16" fill="#1D4ED8"/>
+                    <!-- Bonnet phrygien stylisé -->
+                    <path d="M132 52 C 132 32, 162 32, 158 50 L 148 54 Z" fill="#DC2626"/>
+                    
+                    <!-- Façade des Tuileries en 1792 -->
+                    <rect x="245" y="75" width="290" height="75" fill="#F2E8D5" stroke="#645338" stroke-width="1.5"/>
+                    <path d="M355 75 Q390 42 425 75 Z" fill="#1E293B"/>
+                    <!-- Grille du Carrousel -->
+                    <rect x="0" y="150" width="600" height="35" fill="#475569"/>
+                    <g stroke="#1E293B" stroke-width="2.5">
+                        <line x1="250" y1="128" x2="250" y2="155"/><line x1="275" y1="128" x2="275" y2="155"/>
+                        <line x1="300" y1="128" x2="300" y2="155"/><line x1="325" y1="128" x2="325" y2="155"/>
+                        <line x1="455" y1="128" x2="455" y2="155"/><line x1="480" y1="128" x2="480" y2="155"/>
+                        <line x1="505" y1="128" x2="505" y2="155"/><line x1="530" y1="128" x2="530" y2="155"/>
+                    </g>
+                    <text x="390" y="116" text-anchor="middle" font-family="Cinzel, serif" font-weight="bold" font-size="13" fill="#8B2635">10 AOÛT 1792</text>
+                </svg>
+            `,
+
+            // Chapitre 4 : XIXe - Empereurs et Rois, Arc du Carrousel
+            chap4: `
+                <svg viewBox="0 0 600 185" class="w-full h-auto rounded-lg border border-[#C5A059]/40 bg-gradient-to-b from-[#16264C] via-[#2C457D] to-[#E6D5B8]">
+                    <!-- Couronne d'or et abeilles impériales -->
+                    <path d="M90 115 L102 75 L125 95 L145 68 L165 95 L188 75 L200 115 Z" fill="#D4AF37" stroke="#FFF3C4" stroke-width="1.5"/>
+                    <rect x="90" y="115" width="110" height="14" rx="3" fill="#B8860B"/>
+                    <circle cx="145" cy="122" r="4" fill="#8B2635"/>
+
+                    <!-- Arc de Triomphe du Carrousel -->
+                    <rect x="295" y="72" width="190" height="83" fill="#F5EBD6" stroke="#9A7736" stroke-width="1.5"/>
+                    <!-- Quadrige au sommet -->
+                    <rect x="362" y="54" width="56" height="18" rx="3" fill="#C5A059"/>
+                    <circle cx="375" cy="50" r="5" fill="#9A7736"/><circle cx="390" cy="48" r="5" fill="#9A7736"/><circle cx="405" cy="50" r="5" fill="#9A7736"/>
+                    <!-- 3 Arches -->
+                    <path d="M318 155 V112 A14 14 0 0 1 346 112 V155 Z" fill="#243B73"/>
+                    <path d="M370 155 V102 A20 20 0 0 1 410 102 V155 Z" fill="#243B73"/>
+                    <path d="M434 155 V112 A14 14 0 0 1 462 112 V155 Z" fill="#243B73"/>
+                    <rect x="0" y="155" width="600" height="30" fill="#C7B493"/>
+                </svg>
+            `,
+
+            // Chapitre 5 : Mai 1871 & Aujourd'hui (Axe Historique)
+            chap5: `
+                <svg viewBox="0 0 600 185" class="w-full h-auto rounded-lg border border-[#C5A059]/40 bg-gradient-to-r from-[#2D1B1E] via-[#4A3531] to-[#1E3A5F]">
+                    <!-- Côté gauche : Incendie de Mai 1871 -->
+                    <path d="M40 155 L40 85 L120 65 L200 85 L200 155 Z" fill="#292524" stroke="#78716C" stroke-width="1.5"/>
+                    <path d="M75 110 Q85 65 105 90 Q120 50 135 88 Q150 68 155 112 Z" fill="#EA580C" opacity="0.85"/>
+                    <path d="M90 115 Q105 80 120 102 Q132 78 140 115 Z" fill="#FACC15" opacity="0.9"/>
+                    <text x="120" y="172" text-anchor="middle" font-size="11" fill="#FCA5A5" font-weight="bold">MAI 1871</text>
+
+                    <!-- Séparation centrale -->
+                    <line x1="270" y1="15" x2="270" y2="170" stroke="#C5A059" stroke-width="2" stroke-dasharray="5,5"/>
+
+                    <!-- Côté droit : Perspective ouverte aujourd'hui (Pyramide + Jardin + Axe) -->
+                    <polygon points="365,145 415,85 465,145" fill="#93C5FD" fill-opacity="0.45" stroke="#E0F2FE" stroke-width="1.5"/>
+                    <line x1="415" y1="85" x2="395" y2="145" stroke="#E0F2FE" stroke-width="0.8"/>
+                    <line x1="415" y1="85" x2="435" y2="145" stroke="#E0F2FE" stroke-width="0.8"/>
+                    <!-- Pavillon de Flore intact en arrière-plan -->
+                    <rect x="495" y="95" width="60" height="50" fill="#F5ECD9" stroke="#C5A059" stroke-width="1"/>
+                    <polygon points="492,95 525,72 558,95" fill="#334155"/>
+                    <text x="440" y="172" text-anchor="middle" font-size="11" fill="#BAE6FD" font-weight="bold">AUJOURD'HUI</text>
+                </svg>
+            `
+        };
+
+        const CHAPTERS = [
+            {
+                id: 0,
+                period: "1564 — Renaissance",
+                title: "Le Rêve de Catherine de Médicis",
+                subtitle: "Des fabriques de tuiles au palais hors les murs",
+                narrative: `
+                    En <strong>1564</strong>, cinq ans après la mort accidentelle du roi Henri II lors d'un tournoi, la reine mère <strong>Catherine de Médicis</strong> ne supporte plus l'austère forteresse médiévale du Louvre. Elle décide de se faire bâtir une demeure de plaisance lumineuse, juste à l'extérieur de l'enceinte de Charles V, sur un terrain occupé depuis le XIIIe siècle par des <strong>fabriques de tuiles</strong> — qui donneront leur nom au palais.<br><br>
+                    Elle confie le chantier à l'illustre architecte français <strong>Philibert Delorme</strong>. Celui-ci imagine un édifice d'un style nouveau : un pavillon central surmonté d'un dôme abritant un prodigieux <em>escalier suspendu en spirale</em>, flanqué de galeries ornées de colonnes baguées à la française et entouré d'un vaste jardin à l'italienne.
+                `,
+                svg: SVG_ARTWORKS.chap1,
+                medal: {
+                    id: "tuile-1564",
+                    icon: "🧱",
+                    name: "Tuile d'Argile de 1564",
+                    era: "Renaissance — 1564",
+                    anecdote: "Avant d'accueillir les souverains de France, ce terrain bordant la Seine abritait des carrières d'argile et des fours à tuiles. Catherine de Médicis racheta ces terres en 1564, conservant le nom populaire des « Tuileries » pour sa nouvelle résidence royale."
+                },
+                gameType: "architect",
+                gameInstruction: "En tant qu'architecte de Catherine de Médicis, sélectionnez les 3 éléments authentiques qui caractérisent la création du Palais des Tuileries en 1564 (attention aux intrus d'autres époques !) :",
+                options: [
+                    { id: "opt1", label: "Philibert Delorme", desc: "Premier architecte choisi par la Reine", correct: true },
+                    { id: "opt2", label: "Des fabriques de tuiles", desc: "Artisanat occupant le terrain avant 1564", correct: true },
+                    { id: "opt3", label: "Un escalier hélicoïdal suspendu", desc: "Chef-d'œuvre technique du pavillon central", correct: true },
+                    { id: "opt4", label: "La Pyramide de verre", desc: "Œuvre de Ieoh Ming Pei au XXe siècle", correct: false },
+                    { id: "opt5", label: "Jules Hardouin-Mansart", desc: "Architecte de la Galerie des Glaces à Versailles", correct: false }
+                ]
+            },
+            {
+                id: 1,
+                period: "XVIIe siècle — Le Grand Siècle",
+                title: "Le Grand Dessein et le Roi-Soleil",
+                subtitle: "La Grande Galerie, André Le Nôtre et l'ombre de Versailles",
+                narrative: `
+                    À la fin du XVIe siècle, <strong>Henri IV</strong> lance le « Grand Dessein » : relier le Palais du Louvre aux Tuileries grâce à la monumentale <strong>Grande Galerie</strong> longeant la Seine sur plus de 450 mètres.<br><br>
+                    Sous le règne du jeune <strong>Louis XIV</strong>, le palais connaît une métamorphose éclatante. L'architecte Louis Le Vau harmonise les façades tandis que le génial jardinier <strong>André Le Nôtre</strong> redessine entièrement le jardin dès <strong>1664</strong> : il crée une perspective magistrale ouverte vers l'ouest, future <em>avenue des Champs-Élysées</em>. Pourtant, dès 1682, Louis XIV délaisse Paris pour <strong>Versailles</strong>, laissant les Tuileries quasi désertées pendant plus d'un siècle.
+                `,
+                svg: SVG_ARTWORKS.chap2,
+                medal: {
+                    id: "plan-lenotre",
+                    icon: "📐",
+                    name: "Compas d'André Le Nôtre",
+                    era: "Grand Siècle — 1664",
+                    anecdote: "En traçant l'allée centrale du Jardin des Tuileries en 1664, André Le Nôtre a inventé l'Axe historique de Paris, qui s'étire aujourd'hui sur plus de 8 kilomètres, de la cour du Louvre jusqu'à la Grande Arche de la Défense !"
+                },
+                gameType: "chronology",
+                gameInstruction: "Remettez ces 4 étapes majeures du XVIIe siècle dans l'ordre chronologique exact en cliquant dessus de la plus ancienne (1) à la plus récente (4) :",
+                steps: [
+                    { id: "s1", order: 1, year: "Vers 1595-1610", text: "Henri IV fait bâtir la Grande Galerie du bord de l'eau pour relier le Louvre aux Tuileries." },
+                    { id: "s2", order: 2, year: "1664", text: "André Le Nôtre redessine les jardins à la française et ouvre la perspective vers l'ouest." },
+                    { id: "s3", order: 3, year: "1666", text: "Louis XIV s'installe aux Tuileries le temps des grands travaux du Louvre et de Versailles." },
+                    { id: "s4", order: 4, year: "1682", text: "La Cour quitte définitivement Paris pour Versailles ; les Tuileries deviennent un lieu de spectacle." }
+                ]
+            },
+            {
+                id: 2,
+                period: "1789 – 1795 — Révolution Française",
+                title: "Le Palais au Cœur de la Tourmente",
+                subtitle: "De la résidence surveillée de Louis XVI à la Convention nationale",
+                narrative: `
+                    Le <strong>6 octobre 1789</strong>, ramenés de Versailles par le peuple parisien, <strong>Louis XVI</strong>, Marie-Antoinette et leurs enfants s'installent précipitamment aux Tuileries, inhabitées depuis Louis XIV. Le palais devient le théâtre central de la Révolution française.<br><br>
+                    Après la fuite avortée de Varennes en 1791 et la journée du 20 juin 1792, les insurgés prennent d'assaut le palais le <strong>10 août 1792</strong> : la monarchie s'effondre. Quelques mois plus tard, on découvre dans un mur du palais la secrète <strong>« Armoire de fer »</strong> de Louis XVI, tandis que la <strong>Convention nationale</strong> s'installe dans l'ancienne salle des Machines pour juger le roi et fonder la République.
+                `,
+                svg: SVG_ARTWORKS.chap3,
+                medal: {
+                    id: "cocarde-1792",
+                    icon: "🎖️",
+                    name: "Cocarde & Sceau de l'Armoire de Fer",
+                    era: "Révolution — 1789-1795",
+                    anecdote: "Entre 1793 et 1795, le Palais des Tuileries abrita à la fois la Convention nationale (dans la salle des Machines) et le redoutable Comité de salut public (installé au Pavillon de Flore). C'est entre ces murs que fut votée l'abolition de l'esclavage en février 1794."
+                },
+                gameType: "revolution_discovery",
+                gameInstruction: "Enquête révolutionnaire en deux étapes : associez d'abord les 6 paires « Date historique ↔ Événement aux Tuileries » dans le jeu de mémoire (enchaînez les paires pour activer les combos !), puis grattez le sceau de l'Armoire de fer.",
+                pairsData: [
+                    {
+                        pairId: "rev1",
+                        icon: "🥖",
+                        date: "6 octobre 1789",
+                        dateSub: "Arrivée forcée depuis Versailles",
+                        clueTitle: "Le « Boulanger » aux Tuileries",
+                        clueSub: "Installation précipitée de la famille royale",
+                        anecdote: "Ramenée de Versailles par la foule parisienne, la famille royale s'installe dans un palais froid et sans meubles. Les Parisiens surnomment le roi, la reine et le dauphin « le boulanger, la boulangère et le petit mitron »."
+                    },
+                    {
+                        pairId: "rev2",
+                        icon: "🐎",
+                        date: "20-21 juin 1791",
+                        dateSub: "Évasion nocturne déguisée",
+                        clueTitle: "La Fuite vers Varennes",
+                        clueSub: "Sortie secrète par une porte dérobée",
+                        anecdote: "Déguisé en valet, Louis XVI s'échappe de nuit des Tuileries pour rejoindre les troupes royalistes à Montmédy. Reconnu à Varennes, il est ramené au palais dans un silence glacial, désormais sous étroite surveillance."
+                    },
+                    {
+                        pairId: "rev3",
+                        icon: "🧢",
+                        date: "20 juin 1792",
+                        dateSub: "Invasion des appartements royaux",
+                        clueTitle: "Le Bonnet Phrygien du Roi",
+                        clueSub: "Louis XVI boit à la santé de la Nation",
+                        anecdote: "Des milliers de manifestants envahissent les appartements royaux pour exiger le rappel des ministres girondins. Coincé dans l'embrasure d'une fenêtre, Louis XVI garde son calme, coiffe le bonnet rouge et trinque avec le peuple."
+                    },
+                    {
+                        pairId: "rev4",
+                        icon: "⚔️",
+                        date: "10 août 1792",
+                        dateSub: "Assaut des sans-culottes & fédérés",
+                        clueTitle: "La Chute de la Monarchie",
+                        clueSub: "Sacrifice héroïque des Gardes suisses",
+                        anecdote: "Les sections parisiennes et les fédérés marseillais prennent d'assaut le palais. Malgré la défense héroïque des Gardes suisses (plus de 600 tués), le palais tombe et Louis XVI se réfugie à l'Assemblée."
+                    },
+                    {
+                        pairId: "rev5",
+                        icon: "⚖️",
+                        date: "Mai 1793",
+                        dateSub: "Réaménagement du grand théâtre",
+                        clueTitle: "La Convention dans la Salle des Machines",
+                        clueSub: "Hémicycle de Danton, Robespierre et Marat",
+                        anecdote: "L'ancien grand théâtre des Tuileries est transformé pour accueillir la Convention nationale. C'est entre ces murs que siège le gouvernement révolutionnaire et qu'est votée l'abolition de l'esclavage en février 1794."
+                    },
+                    {
+                        pairId: "rev6",
+                        icon: "🏛️",
+                        date: "1793 – 1794",
+                        dateSub: "Aile sud rebaptisée « Pavillon de l'Égalité »",
+                        clueTitle: "Le Comité de Salut Public au Pavillon de Flore",
+                        clueSub: "Siège exécutif de la République en guerre",
+                        anecdote: "Le Pavillon de Flore, à l'extrémité sud des Tuileries, abrite les douze membres du puissant Comité de salut public qui dirigent la défense de la République et organisent la levée en masse."
+                    }
+                ],
+                questions: [
+                    {
+                        q: "À la suite de quelle journée révolutionnaire Louis XVI est-il contraint de quitter Versailles pour résider aux Tuileries en octobre 1789 ?",
+                        choices: [
+                            "La prise de la Bastille (14 juillet)",
+                            "La marche des femmes sur Versailles (5-6 octobre)",
+                            "La fête de la Fédération"
+                        ],
+                        answer: 1,
+                        explanation: "Les 5 et 6 octobre 1789, des milliers de Parisiennes marchent sur Versailles pour réclamer du pain et ramènent le roi (« le boulanger, la boulangère et le petit mitron ») aux Tuileries."
+                    },
+                    {
+                        q: "Que contenait la secrète « Armoire de fer » découverte aux Tuileries en novembre 1792 par le serrurier Gamain ?",
+                        choices: [
+                            "Les joyaux de la Couronne d'Angleterre",
+                            "La correspondance secrète de Louis XVI avec Mirabeau et les cours étrangères",
+                            "Les plans originaux de la Tour Eiffel"
+                        ],
+                        answer: 1,
+                        explanation: "Révélée par le serrurier François Gamain au ministre Roland, l'Armoire de fer cachait des papiers compromettants qui servirent de preuves décisives lors du procès de Louis XVI devant la Convention."
+                    },
+                    {
+                        q: "Dans quelle aile du Palais des Tuileries siégeait le Comité de salut public entre 1793 et 1794 ?",
+                        choices: [
+                            "Le Pavillon de Flore (rebaptisé Pavillon de l'Égalité)",
+                            "La Pyramide de verre",
+                            "La Galerie des Glaces"
+                        ],
+                        answer: 0,
+                        explanation: "Le Comité de salut public occupait le Pavillon de Flore à l'extrémité sud des Tuileries, tandis que la Convention nationale tenait séance dans la salle des Machines."
+                    }
+                ]
+            },
+            {
+                id: 3,
+                period: "XIXe siècle — Empires & Royautés",
+                title: "Le Trône des Empereurs et des Rois",
+                subtitle: "De Napoléon Ier au faste du Second Empire",
+                narrative: `
+                    Au XIXe siècle, les Tuileries redeviennent le siège officiel du pouvoir exécutif français, voyant défiler deux Empereurs et trois Rois ! Dès <strong>1800</strong>, le Premier Consul <strong>Napoléon Bonaparte</strong> s'y installe et fait ériger l'<strong>Arc de Triomphe du Carrousel</strong> pour célébrer ses victoires.<br><br>
+                    Après la chute de l'Aigle, le palais accueille les rois de la Restauration (<strong>Louis XVIII</strong>, seul souverain à y mourir en 1824, puis <strong>Charles X</strong> chassé par les Trois Glorieuses en 1830) et le « roi-citoyen » <strong>Louis-Philippe</strong>. Enfin, sous le Second Empire, <strong>Napoléon III</strong> et l'impératrice Eugénie achèvent la réunion complète du Louvre et des Tuileries et donnent au palais des fêtes légendaires.
+                `,
+                svg: SVG_ARTWORKS.chap4,
+                medal: {
+                    id: "aigle-imperial",
+                    icon: "🦅",
+                    name: "Aigle d'Or du Carrousel",
+                    era: "XIXe siècle — 1806",
+                    anecdote: "Napoléon Ier fit de son bureau aux Tuileries le centre de commandement de l'Europe. C'est dans la chapelle du palais qu'il épousa religieusement l'archiduchesse Marie-Louise d'Autriche en avril 1810."
+                },
+                gameType: "matching",
+                gameInstruction: "Associez chacun des 4 souverains du XIXe siècle à l'événement marquant qu'il a vécu au Palais des Tuileries :",
+                pairs: [
+                    { id: "p1", sovereign: "Napoléon Ier", event: "S'y installe en 1800 et fait bâtir l'Arc de Triomphe du Carrousel" },
+                    { id: "p2", sovereign: "Louis XVIII", event: "Seul souverain de l'Histoire à s'éteindre au Palais des Tuileries (1824)" },
+                    { id: "p3", sovereign: "Louis-Philippe", event: "Y réside durant la Monarchie de Juillet jusqu'à la Révolution de 1848" },
+                    { id: "p4", sovereign: "Napoléon III", event: "Achève la réunion avec le Louvre et y donne les fêtes du Second Empire" }
+                ]
+            },
+            {
+                id: 4,
+                period: "Mai 1871 — De nos jours",
+                title: "Les Cendres et l'Héritage",
+                subtitle: "L'incendie de la Commune et les vestiges visibles à Paris",
+                narrative: `
+                    Le destin du palais bascule tragiquement en <strong>mai 1871</strong>. Lors de la « Semaine sanglante » qui met fin à la <strong>Commune de Paris</strong>, des communards incendient plusieurs monuments symboliques du pouvoir monarchique et impérial. Dans la nuit du <strong>23 au 24 mai 1871</strong>, les Tuileries brûlent pendant trois jours : seule l'enveloppe de pierre reste debout.<br><br>
+                    Bien que les murs soient restaurables, la Troisième République décide en <strong>1883</strong> de raser les ruines afin d'ouvrir définitivement la perspective entre le Louvre et les Champs-Élysées. Aujourd'hui, si le corps central a disparu, plusieurs trésors architecturaux subsistent fièrement dans Paris !
+                `,
+                svg: SVG_ARTWORKS.chap5,
+                medal: {
+                    id: "pierre-carrousel",
+                    icon: "🏛️",
+                    name: "Pierre Calcinée & Vestige",
+                    era: "Mémoire — 1871 à nos jours",
+                    anecdote: "Après la démolition de 1883, des pierres et colonnes des Tuileries furent dispersées à travers la France : certaines ornent aujourd'hui le parc Monceau à Paris, l'hôtel de ville de Maisons-Laffitte ou encore le château de la Punta en Corse !"
+                },
+                gameType: "vestiges",
+                gameInstruction: "Observez bien l'état actuel du domaine du Louvre et des Tuileries : sélectionnez UNIQUEMENT les 4 éléments qui existent toujours aujourd'hui à Paris :",
+                items: [
+                    { id: "v1", name: "Le Pavillon de Flore", hint: "Aile sud-ouest reliée à la Grande Galerie", exists: true },
+                    { id: "v2", name: "Le Pavillon de Marsan", hint: "Aile nord-ouest abritant les Arts Décoratifs", exists: true },
+                    { id: "v3", name: "L'Arc de Triomphe du Carrousel", hint: "Monument érigé par Napoléon Ier", exists: true },
+                    { id: "v4", name: "Le Jardin des Tuileries", hint: "Dessiné par André Le Nôtre", exists: true },
+                    { id: "v5", name: "Le Pavillon central de l'Horloge", hint: "Cœur du palais incendié en mai 1871", exists: false },
+                    { id: "v6", name: "La Salle des Machines", hint: "Ancien théâtre détruit lors de l'incendie de 1871", exists: false }
+                ]
+            }
+        ];
+
+        /* ==========================================================================
+           ÉTAT DU JEU (STATE MANAGEMENT)
+           ========================================================================== */
+        let gameState = {
+            screen: "intro", // 'intro', 'story', 'minigame', 'chapterComplete', 'victory'
+            currentChapter: 0,
+            score: 0,
+            unlockedMedals: [],
+            // États spécifiques aux mini-jeux
+            chap1Selected: [],
+            chap2SelectedOrder: [],
+            chap3Deck: [],
+            chap3OpenCards: [], // indices des cartes temporairement retournées (max 2)
+            chap3MatchedPairIds: [],
+            chap3Combo: 0,
+            chap3HintsLeft: 2,
+            chap3HintCardIndices: [],
+            chap3LockBoard: false,
+            chap3LatestAnecdote: null,
+            chap3SoundEnabled: true,
+            chap3ScratchPct: 0,
+            chap3ScratchDone: false,
+            chap3QuizUnlocked: false,
+            chap3QuestionIdx: 0,
+            chap3Answered: false,
+            chap3LastCorrect: false,
+            chap4SelectedSovereign: null,
+            chap4MatchedPairs: [], // array of pair ids
+            chap4ShuffledEvents: [],
+            chap5Selected: []
+        };
+
+        /* ==========================================================================
+           SYNTHÈSE AUDIO SUBTILE (WEB AUDIO API - SANS FICHIER EXTERNE)
+           ========================================================================== */
+        let audioCtx = null;
+
+        function playSoundEffect(type) {
+            if (!gameState.chap3SoundEnabled) return;
+            try {
+                if (!audioCtx) {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContextClass) audioCtx = new AudioContextClass();
+                }
+                if (!audioCtx) return;
+                if (audioCtx.state === "suspended") audioCtx.resume();
+
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === "flip") {
+                    osc.type = "triangle";
+                    osc.frequency.setValueAtTime(340, now);
+                    osc.frequency.exponentialRampToValueAtTime(520, now + 0.08);
+                    gain.gain.setValueAtTime(0.06, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+                    osc.start(now);
+                    osc.stop(now + 0.09);
+                } else if (type === "match") {
+                    const comboBoost = Math.min(gameState.chap3Combo, 4) * 60;
+                    osc.type = "sine";
+                    osc.frequency.setValueAtTime(440 + comboBoost, now);
+                    osc.frequency.setValueAtTime(554 + comboBoost, now + 0.09);
+                    osc.frequency.setValueAtTime(659 + comboBoost, now + 0.18);
+                    gain.gain.setValueAtTime(0.09, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+                    osc.start(now);
+                    osc.stop(now + 0.36);
+                } else if (type === "mismatch") {
+                    osc.type = "sawtooth";
+                    osc.frequency.setValueAtTime(210, now);
+                    osc.frequency.linearRampToValueAtTime(155, now + 0.18);
+                    gain.gain.setValueAtTime(0.045, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                    osc.start(now);
+                    osc.stop(now + 0.2);
+                } else if (type === "hint") {
+                    osc.type = "sine";
+                    osc.frequency.setValueAtTime(784, now);
+                    osc.frequency.exponentialRampToValueAtTime(1046, now + 0.16);
+                    gain.gain.setValueAtTime(0.07, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                    osc.start(now);
+                    osc.stop(now + 0.18);
+                }
+            } catch (e) {
+                // Ignore si l'audio est bloqué par le navigateur
+            }
+        }
+
+        function toggleChap3Sound() {
+            gameState.chap3SoundEnabled = !gameState.chap3SoundEnabled;
+            render();
+        }
+
+        /* ==========================================================================
+           UTILITAIRES & NOTIFICATIONS
+           ========================================================================== */
+        function showToast(message, type = "info") {
+            const container = document.getElementById("toast-container");
+            const toast = document.createElement("div");
+            
+            const styles = {
+                success: "bg-[#163A28] border-[#34D399] text-emerald-50",
+                error: "bg-[#5C1922] border-[#F87171] text-rose-50",
+                gold: "bg-[#16264C] border-[#C5A059] text-[#F8F5EE]",
+                info: "bg-[#1E293B] border-slate-500 text-white"
+            };
+
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl border-l-4 shadow-xl text-sm font-medium flex items-center gap-2.5 animate-enter ${styles[type] || styles.info}`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = "0";
+                toast.style.transform = "translateY(8px)";
+                toast.style.transition = "all 0.3s ease";
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function addScore(points) {
+            gameState.score += points;
+            const scoreEl = document.getElementById("header-score");
+            if (scoreEl) scoreEl.textContent = gameState.score;
+        }
+
+        function unlockMedal(medalObj) {
+            if (!gameState.unlockedMedals.some(m => m.id === medalObj.id)) {
+                gameState.unlockedMedals.push(medalObj);
+                const countEl = document.getElementById("header-medals-count");
+                if (countEl) countEl.textContent = `${gameState.unlockedMedals.length}/5`;
+            }
+        }
+
+        function updateHeader() {
+            const header = document.getElementById("game-header");
+            if (gameState.screen === "intro") {
+                header.classList.add("hidden");
+                return;
+            }
+            header.classList.remove("hidden");
+
+            document.getElementById("header-score").textContent = gameState.score;
+            document.getElementById("header-medals-count").textContent = `${gameState.unlockedMedals.length}/5`;
+
+            // Mise à jour frise chronologique
+            const progressPct = gameState.screen === "victory" 
+                ? 100 
+                : Math.min(100, ((gameState.currentChapter + (gameState.screen === "chapterComplete" ? 1 : 0.45)) / CHAPTERS.length) * 100);
+            document.getElementById("timeline-progress").style.width = `${progressPct}%`;
+
+            for (let i = 0; i < 5; i++) {
+                const lbl = document.getElementById(`timeline-label-${i}`);
+                if (!lbl) continue;
+                if (i < gameState.currentChapter || gameState.screen === "victory") {
+                    lbl.className = "text-[#DFC07F] font-bold transition-colors";
+                } else if (i === gameState.currentChapter) {
+                    lbl.className = "text-white font-bold underline decoration-[#C5A059] underline-offset-4 transition-colors";
+                } else {
+                    lbl.className = "text-slate-400 transition-colors";
+                }
+            }
+        }
+
+        /* ==========================================================================
+           CABINET DES CURIOSITÉS (MODALE ARTEFACTS)
+           ========================================================================== */
+        function openCabinetModal() {
+            const modal = document.getElementById("cabinet-modal");
+            const content = document.getElementById("cabinet-content");
+            
+            let html = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">`;
+            CHAPTERS.forEach((chap, idx) => {
+                const unlocked = gameState.unlockedMedals.find(m => m.id === chap.medal.id);
+                if (unlocked) {
+                    html += `
+                        <div class="p-4 rounded-xl bg-white border-2 border-[#C5A059] shadow-sm">
+                            <div class="flex items-center gap-3 mb-2">
+                                <span class="text-3xl bg-[#F8F5EE] p-2 rounded-lg border border-[#C5A059]/40">${unlocked.icon}</span>
+                                <div>
+                                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#9A7736]">${unlocked.era}</span>
+                                    <h4 class="font-title font-bold text-[#16264C] text-sm">${unlocked.name}</h4>
+                                </div>
+                            </div>
+                            <p class="text-xs text-slate-700 leading-relaxed bg-[#F8F5EE] p-2.5 rounded-lg border border-amber-200/60">
+                                ${unlocked.anecdote}
+                            </p>
+                        </div>
+                    `;
+                } else {
+                    html += `
+                        <div class="p-4 rounded-xl bg-slate-100/80 border border-dashed border-slate-300 flex items-center gap-3 opacity-70">
+                            <span class="text-2xl grayscale">🔒</span>
+                            <div>
+                                <span class="text-[11px] font-semibold uppercase text-slate-500">Chapitre ${idx + 1} — Verrouillé</span>
+                                <h4 class="font-title font-semibold text-slate-600 text-sm">Artefact mystère</h4>
+                                <p class="text-xs text-slate-500">Terminez le chapitre pour le révéler.</p>
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+            html += `</div>`;
+            content.innerHTML = html;
+
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closeCabinetModal() {
+            const modal = document.getElementById("cabinet-modal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        /* ==========================================================================
+           RENDU DES ÉCRANS DU JEU
+           ========================================================================== */
+        function render() {
+            updateHeader();
+            const app = document.getElementById("app-container");
+
+            switch (gameState.screen) {
+                case "intro":
+                    app.innerHTML = renderIntroScreen();
+                    break;
+                case "story":
+                    app.innerHTML = renderStoryScreen();
+                    break;
+                case "minigame":
+                    app.innerHTML = renderMinigameScreen();
+                    break;
+                case "chapterComplete":
+                    app.innerHTML = renderChapterCompleteScreen();
+                    break;
+                case "victory":
+                    app.innerHTML = renderVictoryScreen();
+                    break;
+            }
+        }
+
+        // 1. ÉCRAN D'ACCUEIL
+        function renderIntroScreen() {
+            return `
+                <div class="royal-card max-w-3xl w-full p-6 sm:p-10 text-center animate-enter">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#16264C]/5 border border-[#C5A059]/60 text-[#16264C] text-xs font-bold uppercase tracking-widest mb-4">
+                        <span>✦ Paris • 1564 – 1871 ✦</span>
+                    </div>
+
+                    <h1 class="text-3xl sm:text-5xl font-extrabold text-[#16264C] tracking-tight mb-2">
+                        Les Chroniques des Tuileries
+                    </h1>
+                    <p class="font-serif-narrative italic text-xl sm:text-2xl text-[#8A692C] mb-6">
+                        De la demeure de Catherine de Médicis aux cendres de la Commune
+                    </p>
+
+                    <div class="mb-6">
+                        ${SVG_ARTWORKS.palaceHero}
+                    </div>
+
+                    <p class="text-slate-700 text-sm sm:text-base leading-relaxed max-w-2xl mx-auto mb-7">
+                        Pendant plus de trois siècles, le <strong>Palais des Tuileries</strong> fut le théâtre des plus grandes heures de l'Histoire de France : résidences des rois, cœur battant de la Révolution française, siège de deux Empires… avant de disparaître dans les flammes en mai 1871.
+                        <br><span class="font-semibold text-[#16264C]">Traversez 5 époques, relevez 5 défis historiques et collectionnez les artefacts du palais !</span>
+                    </p>
+
+                    <div class="grid grid-cols-3 gap-3 max-w-lg mx-auto mb-8 text-xs sm:text-sm">
+                        <div class="p-3 rounded-xl bg-[#F8F5EE] border border-[#C5A059]/40">
+                            <div class="font-title font-bold text-[#16264C] text-base sm:text-lg">5</div>
+                            <div class="text-slate-600">Époques clés</div>
+                        </div>
+                        <div class="p-3 rounded-xl bg-[#F8F5EE] border border-[#C5A059]/40">
+                            <div class="font-title font-bold text-[#16264C] text-base sm:text-lg">5</div>
+                            <div class="text-slate-600">Mini-jeux variés</div>
+                        </div>
+                        <div class="p-3 rounded-xl bg-[#F8F5EE] border border-[#C5A059]/40">
+                            <div class="font-title font-bold text-[#16264C] text-base sm:text-lg">5</div>
+                            <div class="text-slate-600">Artefacts à gagner</div>
+                        </div>
+                    </div>
+
+                    <button onclick="startGame()" class="btn-royal px-8 py-4 rounded-xl font-title font-bold text-base sm:text-lg tracking-wide cursor-pointer inline-flex items-center gap-3">
+                        <span>Commencer l'Exploration</span>
+                        <span>→</span>
+                    </button>
+                </div>
+            `;
+        }
+
+        // 2. ÉCRAN NARRATIF DE CHAPITRE (FRISE & CONTEXTE)
+        function renderStoryScreen() {
+            const chap = CHAPTERS[gameState.currentChapter];
+            return `
+                <div class="royal-card max-w-3xl w-full p-6 sm:p-8 animate-enter">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <span class="px-3 py-1 rounded-full bg-[#16264C] text-[#DFC07F] font-title text-xs font-bold tracking-wider">
+                            CHAPITRE ${chap.id + 1} / 5 • ${chap.period}
+                        </span>
+                        <span class="text-xs font-semibold text-[#8A692C]">
+                            Artefact en jeu : ${chap.medal.icon} ${chap.medal.name}
+                        </span>
+                    </div>
+
+                    <h2 class="text-2xl sm:text-3xl font-bold text-[#16264C] mb-1">${chap.title}</h2>
+                    <p class="font-serif-narrative italic text-lg sm:text-xl text-[#8A692C] mb-5">${chap.subtitle}</p>
+
+                    <div class="mb-6">
+                        ${chap.svg}
+                    </div>
+
+                    <div class="bg-[#F8F5EE] border-l-4 border-[#C5A059] p-4 sm:p-5 rounded-r-xl text-slate-800 text-sm sm:text-base leading-relaxed mb-7">
+                        ${chap.narrative}
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 border-t border-amber-200/70">
+                        <span class="text-xs text-slate-500 italic">Lisez attentivement la chronique avant de relever l'épreuve.</span>
+                        <button onclick="startMinigame()" class="btn-gold w-full sm:w-auto px-6 py-3.5 rounded-xl font-title font-bold text-sm sm:text-base tracking-wide cursor-pointer flex items-center justify-center gap-2">
+                            <span>Relever le Défi Historique</span>
+                            <span>⚔️</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 3. ÉCRAN DES 5 MINI-JEUX
+        function renderMinigameScreen() {
+            const chap = CHAPTERS[gameState.currentChapter];
+            let gameBody = "";
+
+            if (chap.gameType === "architect") {
+                gameBody = renderArchitectGame(chap);
+            } else if (chap.gameType === "chronology") {
+                gameBody = renderChronologyGame(chap);
+            } else if (chap.gameType === "revolution_discovery") {
+                gameBody = renderRevolutionDiscoveryGame(chap);
+            } else if (chap.gameType === "matching") {
+                gameBody = renderMatchingGame(chap);
+            } else if (chap.gameType === "vestiges") {
+                gameBody = renderVestigesGame(chap);
+            }
+
+            return `
+                <div class="royal-card max-w-4xl w-full p-5 sm:p-8 animate-enter">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <span class="px-3 py-1 rounded-full bg-[#16264C] text-[#DFC07F] font-title text-xs font-bold tracking-wider">
+                            ÉPREUVE • CHAPITRE ${chap.id + 1} / 5
+                        </span>
+                        <button onclick="backToStory()" class="text-xs font-semibold text-[#8A692C] hover:underline cursor-pointer">
+                            ← Relire le récit historique
+                        </button>
+                    </div>
+
+                    <h2 class="text-xl sm:text-2xl font-bold text-[#16264C] mb-2">${chap.title}</h2>
+                    <p class="text-xs sm:text-sm text-slate-700 bg-[#F8F5EE] p-3.5 rounded-xl border border-[#C5A059]/40 mb-6 leading-relaxed">
+                        ${chap.gameInstruction}
+                    </p>
+
+                    ${gameBody}
+                </div>
+            `;
+        }
+
+        /* --- MINI-JEU 1 : L'ARCHITECTE DE LA RENAISSANCE --- */
+        function renderArchitectGame(chap) {
+            const selected = gameState.chap1Selected;
+            return `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+                    ${chap.options.map(opt => {
+                        const isSel = selected.includes(opt.id);
+                        return `
+                            <button onclick="toggleChap1Option('${opt.id}')"
+                                class="choice-card text-left p-4 rounded-xl cursor-pointer flex items-start gap-3 ${isSel ? 'selected' : ''}">
+                                <div class="w-6 h-6 rounded-md border-2 flex-shrink-0 flex items-center justify-center mt-0.5 ${isSel ? 'bg-[#16264C] border-[#16264C] text-white' : 'border-slate-400'}">
+                                    ${isSel ? '✓' : ''}
+                                </div>
+                                <div>
+                                    <div class="font-bold text-[#16264C] text-sm sm:text-base">${opt.label}</div>
+                                    <div class="text-xs text-slate-600 mt-0.5">${opt.desc}</div>
+                                </div>
+                            </button>
+                        `;
+                    }).join("")}
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-600">Éléments sélectionnés : ${selected.length} / 3</span>
+                    <button onclick="validateChap1()" ${selected.length !== 3 ? 'disabled' : ''}
+                        class="btn-royal px-6 py-3 rounded-xl font-title font-bold text-sm disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+                        Valider les plans de 1564
+                    </button>
+                </div>
+            `;
+        }
+
+        function toggleChap1Option(id) {
+            const idx = gameState.chap1Selected.indexOf(id);
+            if (idx > -1) {
+                gameState.chap1Selected.splice(idx, 1);
+            } else {
+                if (gameState.chap1Selected.length >= 3) {
+                    showToast("Vous avez déjà choisi 3 éléments.", "info");
+                    return;
+                }
+                gameState.chap1Selected.push(id);
+            }
+            render();
+        }
+
+        function validateChap1() {
+            const chap = CHAPTERS[0];
+            const validIds = chap.options.filter(o => o.correct).map(o => o.id);
+            const allGood = gameState.chap1Selected.every(id => validIds.includes(id)) && gameState.chap1Selected.length === 3;
+
+            if (allGood) {
+                addScore(200);
+                showToast("Magnifique ! Les plans de Catherine de Médicis sont validés (+200 pts).", "success");
+                completeCurrentChapter();
+            } else {
+                showToast("Certains éléments n'existaient pas en 1564 ! Réessayez.", "error");
+                gameState.chap1Selected = [];
+                render();
+            }
+        }
+
+        /* --- MINI-JEU 2 : CHRONOLOGIE DU GRAND SIÈCLE --- */
+        function renderChronologyGame(chap) {
+            const orderList = gameState.chap2SelectedOrder;
+            // Ordre d'affichage mélangé de façon fixe pour le défi
+            const displayIndices = [2, 0, 3, 1];
+
+            return `
+                <div class="space-y-3 mb-6">
+                    ${displayIndices.map(stepIdx => {
+                        const step = chap.steps[stepIdx];
+                        const pos = orderList.indexOf(step.id);
+                        const isPicked = pos > -1;
+                        return `
+                            <button onclick="toggleChap2Step('${step.id}')"
+                                class="choice-card w-full text-left p-4 rounded-xl cursor-pointer flex items-center gap-3.5 ${isPicked ? 'selected' : ''}">
+                                <div class="w-8 h-8 rounded-full font-title font-bold text-sm flex-shrink-0 flex items-center justify-center ${isPicked ? 'bg-[#16264C] text-[#DFC07F]' : 'bg-slate-100 text-slate-500 border border-slate-300'}">
+                                    ${isPicked ? pos + 1 : '?'}
+                                </div>
+                                <div class="text-xs sm:text-sm text-slate-800 leading-snug">
+                                    ${step.text}
+                                </div>
+                            </button>
+                        `;
+                    }).join("")}
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <button onclick="resetChap2Order()" class="text-xs font-semibold text-slate-600 hover:text-[#16264C] underline cursor-pointer">
+                        ↺ Réinitialiser l'ordre
+                    </button>
+                    <button onclick="validateChap2()" ${orderList.length !== 4 ? 'disabled' : ''}
+                        class="btn-royal px-6 py-3 rounded-xl font-title font-bold text-sm disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+                        Vérifier la chronologie (${orderList.length}/4)
+                    </button>
+                </div>
+            `;
+        }
+
+        function toggleChap2Step(id) {
+            const idx = gameState.chap2SelectedOrder.indexOf(id);
+            if (idx > -1) {
+                gameState.chap2SelectedOrder.splice(idx, 1);
+            } else {
+                gameState.chap2SelectedOrder.push(id);
+            }
+            render();
+        }
+
+        function resetChap2Order() {
+            gameState.chap2SelectedOrder = [];
+            render();
+        }
+
+        function validateChap2() {
+            const expected = ["s1", "s2", "s3", "s4"];
+            const isCorrect = expected.every((id, idx) => gameState.chap2SelectedOrder[idx] === id);
+
+            if (isCorrect) {
+                addScore(200);
+                showToast("Chronologie parfaite ! Du Grand Dessein à Versailles (+200 pts).", "success");
+                completeCurrentChapter();
+            } else {
+                showToast("L'ordre chronologique n'est pas encore exact. Pensez à Henri IV avant Louis XIV !", "error");
+                gameState.chap2SelectedOrder = [];
+                render();
+            }
+        }
+
+        /* --- MINI-JEU 3 : MEMORY & DÉDUCTION RÉVOLUTIONNAIRE + ARMOIRE DE FER + QUIZ --- */
+        function initChap3DeckIfNeeded() {
+            if (gameState.chap3Deck.length > 0) return;
+            const pairs = CHAPTERS[2].pairsData;
+            const rawCards = [];
+
+            pairs.forEach(p => {
+                rawCards.push({
+                    uid: `${p.pairId}_date`,
+                    pairId: p.pairId,
+                    kind: "date",
+                    icon: "📅",
+                    title: p.date,
+                    subtitle: p.dateSub
+                });
+                rawCards.push({
+                    uid: `${p.pairId}_clue`,
+                    pairId: p.pairId,
+                    kind: "clue",
+                    icon: p.icon,
+                    title: p.clueTitle,
+                    subtitle: p.clueSub
+                });
+            });
+
+            // Mélange de Fisher-Yates
+            for (let i = rawCards.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [rawCards[i], rawCards[j]] = [rawCards[j], rawCards[i]];
+            }
+            gameState.chap3Deck = rawCards;
+        }
+
+        function renderRevolutionDiscoveryGame(chap) {
+            initChap3DeckIfNeeded();
+
+            const matchedCount = gameState.chap3MatchedPairIds.length;
+            const totalPairs = chap.pairsData.length;
+            const allPairsMatched = matchedCount === totalPairs;
+            const scratchDone = gameState.chap3ScratchDone;
+            const readyForQuiz = allPairsMatched && scratchDone;
+
+            // Si le joueur a débloqué et ouvert le quiz final du Chapitre 3
+            if (gameState.chap3QuizUnlocked) {
+                return `
+                    <div class="mb-4 flex items-center justify-between bg-[#16264C]/5 px-3.5 py-2 rounded-xl border border-[#C5A059]/40">
+                        <span class="text-xs font-bold text-[#16264C]">📜 Épreuve Finale : Les Secrets de la Révolution</span>
+                        <button onclick="toggleChap3QuizMode(false)" class="text-xs font-semibold text-[#8B2635] hover:underline cursor-pointer">
+                            ← Revoir les archives & l'Armoire de fer
+                        </button>
+                    </div>
+                    ${renderQuizGame(chap)}
+                `;
+            }
+
+            return `
+                <div class="space-y-7">
+                    <!-- ÉTAPE 1 : JEU DE MÉMOIRE & DÉDUCTION (12 CARTES / 6 PAIRES) -->
+                    <div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <h3 class="font-title font-bold text-base sm:text-lg text-[#16264C] flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-full bg-[#16264C] text-[#DFC07F] text-xs flex items-center justify-center">1</span>
+                                <span>Memory des Archives : Associez Dates & Événements</span>
+                            </h3>
+
+                            <div class="flex flex-wrap items-center gap-2">
+                                <!-- Indicateur de Combo -->
+                                <span class="px-2.5 py-1 rounded-full text-xs font-bold transition-all ${gameState.chap3Combo >= 2 ? 'bg-amber-400 text-[#16264C] shadow-sm scale-105' : 'bg-slate-100 text-slate-600 border border-slate-300'}">
+                                    🔥 Combo x${Math.max(1, gameState.chap3Combo)}
+                                </span>
+
+                                <!-- Bouton Loupe de l'Archiviste -->
+                                <button onclick="useChap3ArchivistHint()" ${allPairsMatched || gameState.chap3HintsLeft <= 0 || gameState.chap3LockBoard ? 'disabled' : ''}
+                                    class="px-3 py-1 rounded-full text-xs font-bold bg-[#16264C] text-[#DFC07F] border border-[#C5A059] hover:bg-[#243B73] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition flex items-center gap-1"
+                                    title="Fait briller une paire correspondante">
+                                    <span>🔍 Loupe (${gameState.chap3HintsLeft})</span>
+                                </button>
+
+                                <!-- Bouton Son -->
+                                <button onclick="toggleChap3Sound()" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-300 text-xs flex items-center justify-center cursor-pointer" title="Activer/Couper les effets sonores">
+                                    ${gameState.chap3SoundEnabled ? '🔊' : '🔇'}
+                                </button>
+
+                                <!-- Compteur de paires -->
+                                <span class="px-3 py-1 rounded-full text-xs font-bold ${allPairsMatched ? 'bg-emerald-100 text-emerald-900 border border-emerald-400' : 'bg-amber-100 text-amber-900 border border-amber-300'}">
+                                    Paires : ${matchedCount} / ${totalPairs} ${allPairsMatched ? '✓' : ''}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Bandeau Anecdote Instantanée lors d'une paire trouvée -->
+                        ${gameState.chap3LatestAnecdote ? `
+                            <div class="mb-4 p-3.5 rounded-xl bg-gradient-to-r from-[#ECFDF5] to-[#F8F5EE] border-2 border-[#1E6B43]/60 shadow-sm animate-enter">
+                                <div class="flex items-center justify-between gap-2 mb-1">
+                                    <span class="text-xs font-bold uppercase tracking-wider text-[#1E6B43] flex items-center gap-1.5">
+                                        <span>${gameState.chap3LatestAnecdote.icon}</span>
+                                        <span>Paire validée : ${gameState.chap3LatestAnecdote.date} — ${gameState.chap3LatestAnecdote.clueTitle}</span>
+                                    </span>
+                                    <span class="text-[11px] font-bold text-[#9A7736]">+${gameState.chap3LatestAnecdote.earnedPts} pts</span>
+                                </div>
+                                <p class="text-xs sm:text-sm text-slate-800 leading-relaxed">
+                                    ${gameState.chap3LatestAnecdote.anecdote}
+                                </p>
+                            </div>
+                        ` : `
+                            <div class="mb-3 text-xs text-slate-600 flex flex-wrap items-center gap-3">
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#16264C]"></span> Carte bleue = Date historique</span>
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#8B2635]"></span> Carte carmin = Événement aux Tuileries</span>
+                            </div>
+                        `}
+
+                        <!-- Grille des 12 cartes (3x4 sur mobile/tablette, 4x3 sur grand écran) -->
+                        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                            ${gameState.chap3Deck.map((card, idx) => {
+                                const isMatched = gameState.chap3MatchedPairIds.includes(card.pairId);
+                                const isOpen = gameState.chap3OpenCards.includes(idx);
+                                const isHinted = gameState.chap3HintCardIndices.includes(idx);
+                                const isWrongPair = !isMatched && isOpen && gameState.chap3LockBoard && gameState.chap3OpenCards.length === 2;
+
+                                return `
+                                    <div onclick="handleChap3CardClick(${idx})"
+                                        class="flip-card cursor-pointer select-none ${isOpen ? 'flipped' : ''} ${isMatched ? 'matched' : ''} ${isHinted ? 'hint-glow' : ''} ${isWrongPair ? 'wrong-shake' : ''}"
+                                        role="button" tabindex="0" aria-label="Carte d'archive ${idx + 1}">
+                                        <div class="flip-card-inner">
+                                            <!-- Recto scellé -->
+                                            <div class="flip-card-front p-3 flex flex-col items-center justify-center text-center">
+                                                <div class="w-9 h-9 rounded-full bg-[#8B2635] border-2 border-[#DFC07F] flex items-center justify-center text-base shadow mb-1.5">
+                                                    ⚜️
+                                                </div>
+                                                <span class="text-[10px] uppercase tracking-widest text-[#DFC07F] font-bold">Archive #${idx + 1}</span>
+                                                <span class="text-[10px] text-slate-300 mt-1">Retourner</span>
+                                            </div>
+
+                                            <!-- Verso révélé -->
+                                            <div class="flip-card-back ${card.kind === 'date' ? 'type-date' : 'type-clue'} p-3 flex flex-col justify-between text-center">
+                                                <div class="flex items-center justify-between">
+                                                    <span class="text-base">${card.icon}</span>
+                                                    <span class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${card.kind === 'date' ? 'bg-[#16264C] text-white' : 'bg-[#8B2635] text-white'}">
+                                                        ${card.kind === 'date' ? 'Date' : 'Fait'}
+                                                    </span>
+                                                </div>
+                                                <div class="my-auto py-1">
+                                                    <div class="font-title font-bold text-xs sm:text-sm text-[#16264C] leading-tight mb-1">
+                                                        ${card.title}
+                                                    </div>
+                                                    <div class="text-[10px] sm:text-[11px] text-slate-600 leading-snug">
+                                                        ${card.subtitle}
+                                                    </div>
+                                                </div>
+                                                <div class="h-1 w-8 mx-auto rounded-full ${isMatched ? 'bg-emerald-600' : card.kind === 'date' ? 'bg-[#16264C]/30' : 'bg-[#8B2635]/30'}"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join("")}
+                        </div>
+                    </div>
+
+                    <div class="gold-divider"></div>
+
+                    <!-- ÉTAPE 2 : ARCHIVE À GRATTER (L'ARMOIRE DE FER) -->
+                    <div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <h3 class="font-title font-bold text-base sm:text-lg text-[#16264C] flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-full bg-[#8B2635] text-white text-xs flex items-center justify-center">2</span>
+                                <span>L'Archive Secrète de l'Armoire de Fer</span>
+                            </h3>
+                            <div class="flex items-center gap-2">
+                                <span id="scratch-status-badge" class="px-3 py-1 rounded-full text-xs font-bold ${scratchDone ? 'bg-emerald-100 text-emerald-900 border border-emerald-400' : 'bg-rose-100 text-rose-900 border border-rose-300'}">
+                                    ${scratchDone ? 'Archive dévoilée ✓' : `Dévoilé : ${gameState.chap3ScratchPct}%`}
+                                </span>
+                            </div>
+                        </div>
+
+                        <p class="text-xs sm:text-sm text-slate-600 mb-3">
+                            En novembre 1792, le serrurier François Gamain révèle l'existence d'une cachette murée dans les appartements de Louis XVI aux Tuileries. <strong>Grattez la plaque de fer et le sceau de cire avec votre curseur ou votre doigt</strong> pour lire le document secret !
+                        </p>
+
+                        <div class="scratch-wrapper rounded-xl border-2 border-[#C5A059] shadow-md overflow-hidden bg-[#F7F1E1]">
+                            <!-- Contenu caché sous la couche à gratter -->
+                            <div class="p-5 sm:p-6 bg-gradient-to-br from-[#FFFDF8] via-[#F7EFE0] to-[#EFE2C6] text-slate-900">
+                                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#C5A059]/60 pb-2.5 mb-3">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-2xl">🗝️</span>
+                                        <div>
+                                            <span class="text-[10px] font-bold uppercase tracking-widest text-[#8B2635] block">Pièce à conviction N°1 • 20 Novembre 1792</span>
+                                            <h4 class="font-title font-bold text-sm sm:text-base text-[#16264C]">L'Armoire de Fer des Tuileries</h4>
+                                        </div>
+                                    </div>
+                                    <span class="font-serif-narrative italic text-xs sm:text-sm text-[#8A692C] font-semibold">Cabinet du Roi — Tuileries</span>
+                                </div>
+
+                                <p class="font-serif-narrative italic text-base sm:text-lg text-[#231F20] leading-relaxed mb-3 bg-white/70 p-3 rounded-lg border border-amber-300/60">
+                                    « Inventaire des papiers secrets enfermés derrière la boiserie du couloir royal : correspondance chiffrée de Louis XVI avec le comte de Mirabeau, lettres aux souverains étrangers et mémoires sur l'émigration... »
+                                </p>
+
+                                <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                                    <strong>Impact historique :</strong> Découverts par le ministre Roland grâce aux indications du serrurier <strong>Gamain</strong>, ces documents prouvent le double jeu du roi vis-à-vis de la Constitution et précipitent l'ouverture de son procès devant la Convention nationale en décembre 1792.
+                                </p>
+                            </div>
+
+                            <!-- Toile Canvas interactive à gratter -->
+                            <canvas id="armoire-scratch-canvas" class="scratch-canvas ${scratchDone ? 'revealed' : ''}"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- BOUTON DE PASSAGE AU QUIZ FINAL DU CHAPITRE 3 -->
+                    <div class="pt-3 border-t border-amber-200/80 flex flex-col sm:flex-row items-center justify-between gap-3">
+                        <div class="text-xs text-slate-600">
+                            ${readyForQuiz 
+                                ? '<span class="text-emerald-800 font-bold">✦ Toutes les archives révolutionnaires ont été découvertes !</span>' 
+                                : 'Associez les 6 paires de cartes et grattez l\'archive pour déverrouiller le quiz final.'}
+                        </div>
+                        <button onclick="toggleChap3QuizMode(true)" ${!readyForQuiz ? 'disabled' : ''} 
+                            class="btn-royal w-full sm:w-auto px-6 py-3.5 rounded-xl font-title font-bold text-sm disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+                            Passer au Quiz Révolutionnaire →
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleChap3CardClick(idx) {
+            if (gameState.chap3LockBoard) return;
+            const card = gameState.chap3Deck[idx];
+            if (!card) return;
+            if (gameState.chap3MatchedPairIds.includes(card.pairId)) return;
+            if (gameState.chap3OpenCards.includes(idx)) return;
+
+            playSoundEffect("flip");
+            gameState.chap3HintCardIndices = [];
+            gameState.chap3OpenCards.push(idx);
+            render();
+
+            if (gameState.chap3OpenCards.length === 2) {
+                const [firstIdx, secondIdx] = gameState.chap3OpenCards;
+                const firstCard = gameState.chap3Deck[firstIdx];
+                const secondCard = gameState.chap3Deck[secondIdx];
+
+                if (firstCard.pairId === secondCard.pairId && firstCard.kind !== secondCard.kind) {
+                    // Paire trouvée !
+                    gameState.chap3Combo++;
+                    const multiplier = Math.min(3, gameState.chap3Combo);
+                    const earnedPts = 20 * multiplier;
+                    addScore(earnedPts);
+                    playSoundEffect("match");
+
+                    gameState.chap3MatchedPairIds.push(firstCard.pairId);
+                    gameState.chap3OpenCards = [];
+
+                    const pairMeta = CHAPTERS[2].pairsData.find(p => p.pairId === firstCard.pairId);
+                    if (pairMeta) {
+                        gameState.chap3LatestAnecdote = {
+                            ...pairMeta,
+                            earnedPts
+                        };
+                    }
+
+                    if (gameState.chap3MatchedPairIds.length === CHAPTERS[2].pairsData.length) {
+                        showToast(`Toutes les paires d'archives sont réunies ! (+${earnedPts} pts)`, "gold");
+                    } else if (multiplier >= 2) {
+                        showToast(`🔥 Combo x${multiplier} ! Paire validée (+${earnedPts} pts)`, "gold");
+                    }
+                    render();
+                } else {
+                    // Erreur : on verrouille brièvement puis on retourne face cachée
+                    gameState.chap3LockBoard = true;
+                    gameState.chap3Combo = 0;
+                    playSoundEffect("mismatch");
+                    render();
+
+                    setTimeout(() => {
+                        gameState.chap3OpenCards = [];
+                        gameState.chap3LockBoard = false;
+                        render();
+                    }, 950);
+                }
+            }
+        }
+
+        function useChap3ArchivistHint() {
+            if (gameState.chap3HintsLeft <= 0 || gameState.chap3LockBoard) return;
+
+            // Trouve une paire non encore résolue
+            const remainingPair = CHAPTERS[2].pairsData.find(p => !gameState.chap3MatchedPairIds.includes(p.pairId));
+            if (!remainingPair) return;
+
+            const matchingIndices = [];
+            gameState.chap3Deck.forEach((c, idx) => {
+                if (c.pairId === remainingPair.pairId) matchingIndices.push(idx);
+            });
+
+            gameState.chap3HintsLeft--;
+            gameState.chap3HintCardIndices = matchingIndices;
+            playSoundEffect("hint");
+            showToast("🔍 La Loupe de l'archiviste fait scintiller deux cartes liées !", "gold");
+            render();
+
+            setTimeout(() => {
+                gameState.chap3HintCardIndices = [];
+                render();
+            }, 2200);
+        }
+
+        function toggleChap3QuizMode(openQuiz) {
+            gameState.chap3QuizUnlocked = openQuiz;
+            render();
+        }
+
+        /* --- INITIALISATION DU CANVAS DE GRATTAGE (ARMOIRE DE FER) --- */
+        function initScratchCanvas() {
+            const canvas = document.getElementById("armoire-scratch-canvas");
+            if (!canvas || gameState.chap3ScratchDone) return;
+
+            const wrapper = canvas.parentElement;
+            const rect = wrapper.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) return;
+
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+
+            const ctx = canvas.getContext("2d");
+
+            // Fond métallique sombre "Armoire de fer" + texture
+            const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+            grad.addColorStop(0, "#27303F");
+            grad.addColorStop(0.5, "#1E2530");
+            grad.addColorStop(1, "#141922");
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Rivets métalliques dorés aux 4 coins
+            ctx.fillStyle = "#C5A059";
+            const margin = 16;
+            [
+                [margin, margin],
+                [canvas.width - margin, margin],
+                [margin, canvas.height - margin],
+                [canvas.width - margin, canvas.height - margin]
+            ].forEach(([rx, ry]) => {
+                ctx.beginPath();
+                ctx.arc(rx, ry, 5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Cadre intérieur doré en pointillés
+            ctx.strokeStyle = "rgba(197, 160, 89, 0.55)";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
+
+            // Sceau de cire rouge révolutionnaire au centre
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+            ctx.beginPath();
+            ctx.arc(cx, cy - 12, 34, 0, Math.PI * 2);
+            ctx.fillStyle = "#8B2635";
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = "#DFC07F";
+            ctx.stroke();
+
+            // Texte sur la plaque à gratter
+            ctx.fillStyle = "#DFC07F";
+            ctx.font = "bold 15px Cinzel, serif";
+            ctx.textAlign = "center";
+            ctx.fillText("ARMOIRE DE FER • SCELLÉ ROYAL", cx, cy + 40);
+
+            ctx.fillStyle = "#E2E8F0";
+            ctx.font = "500 12px 'Plus Jakarta Sans', sans-serif";
+            ctx.fillText("Grattez ici avec la souris ou le doigt pour révéler l'archive secrète", cx, cy + 60);
+
+            ctx.fillStyle = "#FFFDF7";
+            ctx.font = "bold 18px serif";
+            ctx.fillText("⚜️", cx, cy - 6);
+
+            let isDrawing = false;
+            let strokeCounter = 0;
+
+            function getPos(e) {
+                const bounds = canvas.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                return {
+                    x: clientX - bounds.left,
+                    y: clientY - bounds.top
+                };
+            }
+
+            function scratchAt(x, y) {
+                if (gameState.chap3ScratchDone) return;
+                ctx.globalCompositeOperation = "destination-out";
+                ctx.beginPath();
+                ctx.arc(x, y, 26, 0, Math.PI * 2);
+                ctx.fill();
+
+                strokeCounter++;
+                if (strokeCounter % 6 === 0) {
+                    checkScratchProgress();
+                }
+            }
+
+            function checkScratchProgress() {
+                if (gameState.chap3ScratchDone) return;
+                const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+                let transparentPixels = 0;
+                const step = 16; // Échantillonnage rapide
+                let totalSampled = 0;
+
+                for (let i = 3; i < imgData.length; i += 4 * step) {
+                    totalSampled++;
+                    if (imgData[i] < 128) transparentPixels++;
+                }
+
+                const pct = Math.min(100, Math.round((transparentPixels / totalSampled) * 100));
+                gameState.chap3ScratchPct = pct;
+
+                const badge = document.getElementById("scratch-status-badge");
+                if (badge && !gameState.chap3ScratchDone) {
+                    badge.textContent = `Dévoilé : ${pct}%`;
+                }
+
+                if (pct >= 48) {
+                    gameState.chap3ScratchDone = true;
+                    gameState.chap3ScratchPct = 100;
+                    canvas.classList.add("revealed");
+                    addScore(60);
+                    showToast("Archive de l'Armoire de fer dévoilée ! (+60 pts)", "gold");
+                    setTimeout(() => render(), 450);
+                }
+            }
+
+            // Événements souris
+            canvas.addEventListener("mousedown", (e) => {
+                isDrawing = true;
+                const pos = getPos(e);
+                scratchAt(pos.x, pos.y);
+            });
+
+            canvas.addEventListener("mousemove", (e) => {
+                if (!isDrawing) return;
+                const pos = getPos(e);
+                scratchAt(pos.x, pos.y);
+            });
+
+            window.addEventListener("mouseup", () => {
+                if (isDrawing) {
+                    isDrawing = false;
+                    checkScratchProgress();
+                }
+            });
+
+            // Événements tactiles (mobile/tablette)
+            canvas.addEventListener("touchstart", (e) => {
+                e.preventDefault();
+                isDrawing = true;
+                const pos = getPos(e);
+                scratchAt(pos.x, pos.y);
+            }, { passive: false });
+
+            canvas.addEventListener("touchmove", (e) => {
+                e.preventDefault();
+                if (!isDrawing) return;
+                const pos = getPos(e);
+                scratchAt(pos.x, pos.y);
+            }, { passive: false });
+
+            canvas.addEventListener("touchend", () => {
+                if (isDrawing) {
+                    isDrawing = false;
+                    checkScratchProgress();
+                }
+            });
+        }
+
+        function renderQuizGame(chap) {
+            const qIdx = gameState.chap3QuestionIdx;
+            const currentQ = chap.questions[qIdx];
+
+            return `
+                <div class="mb-4 flex items-center gap-2">
+                    ${chap.questions.map((_, i) => `
+                        <div class="h-2 flex-1 rounded-full ${i < qIdx ? 'bg-emerald-600' : i === qIdx ? 'bg-[#C5A059]' : 'bg-slate-200'}"></div>
+                    `).join("")}
+                    <span class="text-xs font-bold text-[#16264C] ml-2">Clé ${qIdx + 1} / 3</span>
+                </div>
+
+                <h3 class="font-bold text-base sm:text-lg text-[#16264C] mb-4">${currentQ.q}</h3>
+
+                <div class="space-y-3 mb-5">
+                    ${currentQ.choices.map((choice, idx) => {
+                        let extraClass = "";
+                        if (gameState.chap3Answered) {
+                            if (idx === currentQ.answer) extraClass = "correct disabled";
+                            else extraClass = "opacity-60 disabled";
+                        }
+                        return `
+                            <button onclick="answerChap3(${idx})" ${gameState.chap3Answered ? 'disabled' : ''}
+                                class="choice-card w-full text-left p-4 rounded-xl cursor-pointer flex items-center gap-3 ${extraClass}">
+                                <span class="w-7 h-7 rounded-full bg-[#16264C]/10 text-[#16264C] font-title font-bold text-xs flex items-center justify-center flex-shrink-0">
+                                    ${String.fromCharCode(65 + idx)}
+                                </span>
+                                <span class="text-sm sm:text-base font-medium text-slate-800">${choice}</span>
+                            </button>
+                        `;
+                    }).join("")}
+                </div>
+
+                ${gameState.chap3Answered ? `
+                    <div class="p-4 rounded-xl mb-5 border ${gameState.chap3LastCorrect ? 'bg-emerald-50 border-emerald-300 text-emerald-950' : 'bg-amber-50 border-amber-300 text-amber-950'} animate-enter">
+                        <div class="font-bold text-sm mb-1">
+                            ${gameState.chap3LastCorrect ? '🗝️ Bonne réponse ! (+50 pts)' : '📜 Leçon d\'Histoire :'}
+                        </div>
+                        <p class="text-xs sm:text-sm leading-relaxed">${currentQ.explanation}</p>
+                    </div>
+                    <div class="flex justify-end">
+                        <button onclick="nextChap3Question()" class="btn-royal px-6 py-3 rounded-xl font-title font-bold text-sm cursor-pointer">
+                            ${qIdx < 2 ? 'Question suivante →' : 'Terminer l\'épreuve →'}
+                        </button>
+                    </div>
+                ` : ''}
+            `;
+        }
+
+        function answerChap3(choiceIdx) {
+            if (gameState.chap3Answered) return;
+            const currentQ = CHAPTERS[2].questions[gameState.chap3QuestionIdx];
+            gameState.chap3Answered = true;
+            if (choiceIdx === currentQ.answer) {
+                gameState.chap3LastCorrect = true;
+                addScore(50);
+            } else {
+                gameState.chap3LastCorrect = false;
+            }
+            render();
+        }
+
+        function nextChap3Question() {
+            if (gameState.chap3QuestionIdx < 2) {
+                gameState.chap3QuestionIdx++;
+                gameState.chap3Answered = false;
+                render();
+            } else {
+                completeCurrentChapter();
+            }
+        }
+
+        /* --- MINI-JEU 4 : QUI A RÉGNÉ AUX TUILERIES ? (ASSOCIATION) --- */
+        function renderMatchingGame(chap) {
+            const matched = gameState.chap4MatchedPairs;
+            const selSov = gameState.chap4SelectedSovereign;
+
+            return `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                    <!-- Colonne Souverains -->
+                    <div class="space-y-2.5">
+                        <div class="text-xs font-bold uppercase tracking-wider text-[#16264C] mb-1">1. Choisissez un Souverain</div>
+                        ${chap.pairs.map(p => {
+                            const isMatched = matched.includes(p.id);
+                            const isSelected = selSov === p.id;
+                            return `
+                                <button onclick="selectChap4Sovereign('${p.id}')" ${isMatched ? 'disabled' : ''}
+                                    class="choice-card w-full text-left p-3.5 rounded-xl font-title font-bold text-sm sm:text-base flex items-center justify-between cursor-pointer
+                                    ${isMatched ? 'correct opacity-80 cursor-default' : isSelected ? 'selected' : ''}">
+                                    <span>👑 ${p.sovereign}</span>
+                                    ${isMatched ? '<span class="text-emerald-700 text-xs font-sans">✓ Associé</span>' : ''}
+                                </button>
+                            `;
+                        }).join("")}
+                    </div>
+
+                    <!-- Colonne Événements -->
+                    <div class="space-y-2.5">
+                        <div class="text-xs font-bold uppercase tracking-wider text-[#8A692C] mb-1">2. Reliez son fait marquant</div>
+                        ${gameState.chap4ShuffledEvents.map(ev => {
+                            const isMatched = matched.includes(ev.id);
+                            return `
+                                <button onclick="selectChap4Event('${ev.id}')" ${isMatched ? 'disabled' : ''}
+                                    class="choice-card w-full text-left p-3.5 rounded-xl text-xs sm:text-sm text-slate-800 leading-snug cursor-pointer
+                                    ${isMatched ? 'correct opacity-80 cursor-default' : ''}">
+                                    ${ev.event}
+                                </button>
+                            `;
+                        }).join("")}
+                    </div>
+                </div>
+                <div class="text-center text-xs text-slate-500">
+                    Associations réussies : <strong>${matched.length} / 4</strong>
+                </div>
+            `;
+        }
+
+        function selectChap4Sovereign(id) {
+            if (gameState.chap4MatchedPairs.includes(id)) return;
+            gameState.chap4SelectedSovereign = id;
+            render();
+        }
+
+        function selectChap4Event(eventId) {
+            if (gameState.chap4MatchedPairs.includes(eventId)) return;
+            if (!gameState.chap4SelectedSovereign) {
+                showToast("Sélectionnez d'abord un souverain dans la colonne de gauche !", "info");
+                return;
+            }
+            if (gameState.chap4SelectedSovereign === eventId) {
+                gameState.chap4MatchedPairs.push(eventId);
+                gameState.chap4SelectedSovereign = null;
+                addScore(50);
+                showToast("Association exacte ! (+50 pts)", "success");
+
+                if (gameState.chap4MatchedPairs.length === 4) {
+                    setTimeout(() => completeCurrentChapter(), 500);
+                } else {
+                    render();
+                }
+            } else {
+                showToast("Ce fait historique appartient à un autre souverain. Essayez encore !", "error");
+                gameState.chap4SelectedSovereign = null;
+                render();
+            }
+        }
+
+        /* --- MINI-JEU 5 : CHASSE AUX VESTIGES --- */
+        function renderVestigesGame(chap) {
+            const selected = gameState.chap5Selected;
+            return `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+                    ${chap.items.map(item => {
+                        const isSel = selected.includes(item.id);
+                        return `
+                            <button onclick="toggleChap5Item('${item.id}')"
+                                class="choice-card text-left p-4 rounded-xl cursor-pointer flex items-start gap-3 ${isSel ? 'selected' : ''}">
+                                <div class="w-6 h-6 rounded-md border-2 flex-shrink-0 flex items-center justify-center mt-0.5 ${isSel ? 'bg-[#16264C] border-[#16264C] text-white' : 'border-slate-400'}">
+                                    ${isSel ? '✓' : ''}
+                                </div>
+                                <div>
+                                    <div class="font-bold text-[#16264C] text-sm sm:text-base">${item.name}</div>
+                                    <div class="text-xs text-slate-600 mt-0.5">${item.hint}</div>
+                                </div>
+                            </button>
+                        `;
+                    }).join("")}
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-600">Vestiges sélectionnés : ${selected.length} / 4</span>
+                    <button onclick="validateChap5()" ${selected.length !== 4 ? 'disabled' : ''}
+                        class="btn-royal px-6 py-3 rounded-xl font-title font-bold text-sm disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+                        Valider mon inventaire patrimonial
+                    </button>
+                </div>
+            `;
+        }
+
+        function toggleChap5Item(id) {
+            const idx = gameState.chap5Selected.indexOf(id);
+            if (idx > -1) {
+                gameState.chap5Selected.splice(idx, 1);
+            } else {
+                if (gameState.chap5Selected.length >= 4) {
+                    showToast("Vous avez déjà sélectionné 4 éléments.", "info");
+                    return;
+                }
+                gameState.chap5Selected.push(id);
+            }
+            render();
+        }
+
+        function validateChap5() {
+            const chap = CHAPTERS[4];
+            const validIds = chap.items.filter(i => i.exists).map(i => i.id);
+            const allGood = gameState.chap5Selected.every(id => validIds.includes(id)) && gameState.chap5Selected.length === 4;
+
+            if (allGood) {
+                addScore(200);
+                showToast("Félicitations ! Vous savez parfaitement reconnaître l'héritage des Tuileries (+200 pts).", "success");
+                completeCurrentChapter();
+            } else {
+                showToast("Attention ! Le corps central du palais (Pavillon de l'Horloge et Salle des Machines) a été détruit après 1871.", "error");
+                gameState.chap5Selected = [];
+                render();
+            }
+        }
+
+        /* ==========================================================================
+           ÉCRAN DE RÉCOMPENSE DE CHAPITRE & ÉCRAN FINAL
+           ========================================================================== */
+        function renderChapterCompleteScreen() {
+            const chap = CHAPTERS[gameState.currentChapter];
+            const medal = chap.medal;
+            const isLast = gameState.currentChapter === CHAPTERS.length - 1;
+
+            return `
+                <div class="royal-card max-w-2xl w-full p-6 sm:p-9 text-center animate-enter">
+                    <div class="text-xs font-bold uppercase tracking-widest text-[#8A692C] mb-2">
+                        ✦ Chapitre ${chap.id + 1} Accompli ✦
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-[#16264C] mb-5">Artefact Historique Débloqué !</h2>
+
+                    <div class="w-24 h-24 mx-auto mb-4 rounded-full bg-gradient-to-br from-[#FFFDF7] to-[#EFE2C4] border-4 border-[#C5A059] flex items-center justify-center text-5xl shadow-lg medal-unlocked">
+                        ${medal.icon}
+                    </div>
+
+                    <h3 class="font-title font-bold text-xl text-[#16264C]">${medal.name}</h3>
+                    <div class="text-xs font-semibold text-[#9A7736] uppercase tracking-wider mb-4">${medal.era}</div>
+
+                    <div class="bg-[#F8F5EE] border border-[#C5A059]/50 rounded-xl p-4 sm:p-5 text-left text-sm text-slate-800 leading-relaxed mb-7">
+                        <span class="font-bold text-[#16264C] block mb-1">📜 Le saviez-vous ?</span>
+                        ${medal.anecdote}
+                    </div>
+
+                    <button onclick="advanceChapter()" class="btn-royal px-8 py-3.5 rounded-xl font-title font-bold text-sm sm:text-base cursor-pointer">
+                        ${isLast ? 'Recevoir mon Diplôme d\'Historien 🎓' : 'Passer au Chapitre suivant →'}
+                    </button>
+                </div>
+            `;
+        }
+
+        function renderVictoryScreen() {
+            let rankTitle = "Conservateur en Chef du Patrimoine";
+            if (gameState.score < 850) rankTitle = "Historien Émérite des Tuileries";
+
+            return `
+                <div class="royal-card max-w-3xl w-full p-6 sm:p-10 text-center animate-enter">
+                    <div class="inline-block px-4 py-1 rounded-full bg-[#16264C] text-[#DFC07F] font-title text-xs font-bold tracking-widest uppercase mb-3">
+                        Diplôme Officiel • Paris
+                    </div>
+
+                    <h1 class="text-2xl sm:text-4xl font-extrabold text-[#16264C] mb-2">
+                        ${rankTitle}
+                    </h1>
+                    <p class="font-serif-narrative italic text-lg sm:text-xl text-[#8A692C] mb-6">
+                        Vous avez traversé plus de 300 ans d'Histoire au cœur du Palais des Tuileries
+                    </p>
+
+                    <div class="gold-divider mb-6"></div>
+
+                    <div class="flex flex-wrap justify-center gap-4 mb-7">
+                        <div class="px-6 py-3 rounded-xl bg-[#16264C] text-white border border-[#C5A059]">
+                            <div class="text-xs uppercase tracking-wider text-slate-300">Savoir Historique</div>
+                            <div class="font-title text-2xl sm:text-3xl font-bold text-[#DFC07F]">${gameState.score} pts</div>
+                        </div>
+                        <div class="px-6 py-3 rounded-xl bg-[#F8F5EE] text-[#16264C] border border-[#C5A059]">
+                            <div class="text-xs uppercase tracking-wider text-slate-500">Collection Complète</div>
+                            <div class="font-title text-2xl sm:text-3xl font-bold">${gameState.unlockedMedals.length} / 5 Artefacts</div>
+                        </div>
+                    </div>
+
+                    <h3 class="font-title font-bold text-sm uppercase tracking-wider text-[#16264C] mb-3">
+                        Votre Galerie d'Artefacts (cliquez pour relire les anecdotes)
+                    </h3>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 mb-8">
+                        ${gameState.unlockedMedals.map(m => `
+                            <button onclick="openCabinetModal()" class="p-3 rounded-xl bg-[#FCFBF7] hover:bg-[#F4ECDC] border border-[#C5A059] transition text-center cursor-pointer">
+                                <div class="text-3xl mb-1">${m.icon}</div>
+                                <div class="font-title font-bold text-[11px] text-[#16264C] leading-tight">${m.name}</div>
+                            </button>
+                        `).join("")}
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                        <button onclick="openCabinetModal()" class="btn-gold px-6 py-3 rounded-xl font-title font-bold text-sm cursor-pointer">
+                            📖 Consulter toutes les fiches
+                        </button>
+                        <button onclick="restartGame()" class="btn-royal px-6 py-3 rounded-xl font-title font-bold text-sm cursor-pointer">
+                            ↺ Rejouer la Chronique
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        /* ==========================================================================
+           CONTRÔLEURS DE NAVIGATION
+           ========================================================================== */
+        function startGame() {
+            gameState.screen = "story";
+            gameState.currentChapter = 0;
+            render();
+        }
+
+        function startMinigame() {
+            const chap = CHAPTERS[gameState.currentChapter];
+            if (chap.gameType === "matching" && gameState.chap4ShuffledEvents.length === 0) {
+                // Mélange des événements pour le chapitre 4
+                gameState.chap4ShuffledEvents = [
+                    chap.pairs[2],
+                    chap.pairs[0],
+                    chap.pairs[3],
+                    chap.pairs[1]
+                ];
+            }
+            gameState.screen = "minigame";
+            render();
+        }
+
+        function backToStory() {
+            gameState.screen = "story";
+            render();
+        }
+
+        function completeCurrentChapter() {
+            const chap = CHAPTERS[gameState.currentChapter];
+            unlockMedal(chap.medal);
+            gameState.screen = "chapterComplete";
+            render();
+        }
+
+        function advanceChapter() {
+            if (gameState.currentChapter < CHAPTERS.length - 1) {
+                gameState.currentChapter++;
+                gameState.screen = "story";
+            } else {
+                gameState.screen = "victory";
+            }
+            render();
+        }
+
+        function restartGame() {
+            gameState = {
+                screen: "intro",
+                currentChapter: 0,
+                score: 0,
+                unlockedMedals: [],
+                chap1Selected: [],
+                chap2SelectedOrder: [],
+                chap3Deck: [],
+                chap3OpenCards: [],
+                chap3MatchedPairIds: [],
+                chap3Combo: 0,
+                chap3HintsLeft: 2,
+                chap3HintCardIndices: [],
+                chap3LockBoard: false,
+                chap3LatestAnecdote: null,
+                chap3SoundEnabled: true,
+                chap3ScratchPct: 0,
+                chap3ScratchDone: false,
+                chap3QuizUnlocked: false,
+                chap3QuestionIdx: 0,
+                chap3Answered: false,
+                chap3LastCorrect: false,
+                chap4SelectedSovereign: null,
+                chap4MatchedPairs: [],
+                chap4ShuffledEvents: [],
+                chap5Selected: []
+            };
+            render();
+        }
+
+        // Hook après chaque rendu pour initialiser le canvas de grattage si visible
+        const originalRender = render;
+        render = function() {
+            originalRender();
+            if (gameState.screen === "minigame" && gameState.currentChapter === 2 && !gameState.chap3QuizUnlocked) {
+                requestAnimationFrame(initScratchCanvas);
+            }
+        };
+
+        // Initialisation au chargement de la page
+        window.onload = function() {
+            render();
+        };
+    </script>
+</body>
+</html>
